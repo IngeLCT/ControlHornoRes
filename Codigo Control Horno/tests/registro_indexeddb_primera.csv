@@ -1,0 +1,6 @@
+﻿tiempo_s,fecha_iso,temperatura_C,voltaje_V,corriente_A,potencia_W,ciclos_solicitados,ciclos_programados,modo,estado
+"1.001","2026-11-25T23:15:31.146Z","68.4","120.8","0","0","30","30","Tiempo Constante","lectura"
+"2.016","2026-11-25T23:15:32.161Z","68.4","120.8","2.4","285","30","30","Tiempo Constante","lectura"
+"3.013","2026-11-25T23:15:33.157Z","68.4","120.8","2.4","285","30","30","Tiempo Constante","lectura"
+"4.008","2026-11-25T23:15:34.153Z","68.4","120.8","2.4","285","30","30","Tiempo Constante","lectura"
+"5.005","2026-11-25T23:15:35.150Z","68.4","120.8","2.4","285","30","30","Tiempo Constante","lectura"

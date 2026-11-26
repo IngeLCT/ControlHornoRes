@@ -1,0 +1,6 @@
+sesion,tiempo_s,temperatura_C,voltaje_V,corriente_A,potencia_W,ciclos_solicitados,ciclos_programados,modo
+1,1.000,68.400,120.800,2.400,285.000,30,30,Tiempo Constante
+1,2.000,68.400,120.800,2.400,285.000,30,30,Tiempo Constante
+1,3.000,68.400,120.800,2.400,285.000,30,30,Tiempo Constante
+1,4.000,68.400,120.800,2.400,285.000,30,30,Tiempo Constante
+1,5.000,68.400,120.800,2.400,285.000,30,30,Tiempo Constante

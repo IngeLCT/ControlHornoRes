@@ -1,0 +1,257 @@
+# Implementación de Burst Fire Control sincronizado con cruce por cero en Raspberry Pi Pico 2 W
+
+Necesito implementar un sistema de control de potencia de corriente alterna mediante ciclos completos, utilizando el método Burst Fire Control (Integral Cycle Control) en una Raspberry Pi Pico 2 W programada en MicroPython.
+
+## 1. Hardware disponible
+
+- Raspberry Pi Pico 2 W.
+- Red eléctrica de 120 VCA a 60 Hz.
+- Transformador para obtener una señal aislada de 3 VCA.
+- Detector de cruce por cero implementado mediante un amplificador operacional TLC272CP.
+- Señal digital Zout proveniente del detector de cruce por cero.
+- Driver TC4424 para elevar la señal de control de 3.3 V a 5 V.
+- SSR CEIV de 10 A con entrada de control DC.
+- Resistencias calefactoras de 120 VCA.
+- Botón STOP para detener el suministro de potencia.
+
+El circuito detector de cruce por cero ya está construido y se ha comprobado su funcionamiento mediante un osciloscopio. Genera una señal cuadrada de aproximadamente 60 Hz, cuyos flancos ascendentes y descendentes corresponden aproximadamente a los cruces por cero de la señal de corriente alterna.
+
+## 2. Objetivo del desarrollo
+
+Sustituir el PWM convencional utilizado para controlar las resistencias por un control sincronizado con los ciclos completos de corriente alterna.
+
+El sistema debe permitir establecer un valor entero de 0 a 60 ciclos mediante una variable o función.
+
+Por ejemplo:
+
+- 0 ciclos = 0 % de potencia.
+- 1 ciclo = 1.667 % de potencia.
+- 15 ciclos = 25 % de potencia.
+- 30 ciclos = 50 % de potencia.
+- 45 ciclos = 75 % de potencia.
+- 60 ciclos = 100 % de potencia.
+
+La resolución nominal del sistema será de 1/60 de la potencia máxima.
+
+## 3. Detección de cruce por cero
+
+Configurar una GPIO como entrada digital para recibir la señal Zout.
+
+Utilizar interrupciones de hardware mediante Pin.irq(), detectando ambos flancos:
+
+```python
+Pin.IRQ_RISING | Pin.IRQ_FALLING
+```
+
+La señal deberá generar nominalmente:
+
+- 120 interrupciones por segundo.
+- Un cruce por cero cada 8.333 ms.
+- Un ciclo completo cada 16.667 ms.
+
+Cada ciclo completo está formado por dos semiciclos consecutivos.
+
+Utilizar time.ticks_us() y time.ticks_diff() para registrar los tiempos entre interrupciones, calcular la frecuencia real de la red y validar la señal de sincronización.
+
+No utilizar polling como mecanismo principal de detección.
+
+## 4. Control de la GPIO de salida
+
+Configurar una GPIO independiente como salida digital para controlar el TC4424 y, posteriormente, el SSR de las resistencias.
+
+La salida deberá funcionar de la siguiente manera:
+
+- HIGH: solicitud de activación del SSR.
+- LOW: solicitud de desactivación del SSR.
+
+La duración de la activación deberá determinarse contando ciclos reales de la señal de corriente alterna, no mediante retardos fijos calculados suponiendo exactamente 60 Hz.
+
+La ventana de control estará formada por 60 ciclos completos, equivalentes nominalmente a un segundo.
+
+Si se solicitan 20 ciclos, el sistema deberá suministrar 20 ciclos completos consecutivos y permanecer apagado durante los 40 ciclos restantes.
+
+Al terminar la ventana, deberá comenzar automáticamente una nueva.
+
+## 5. Sincronización y temporización
+
+Implementar una máquina de estados sincronizada mediante interrupciones.
+
+Utilizar siempre la misma polaridad de cruce como referencia de inicio de ciclo completo, para garantizar que cada ciclo activo tenga un semiciclo positivo y uno negativo.
+
+Considerar que el SSR dispone de su propio mecanismo de conmutación por cruce por cero, si se confirma que corresponde a la versión Zero Crossing.
+
+No asumir que activar o desactivar la GPIO exactamente en el cruce detectado garantiza la conducción del semiciclo deseado, debido a los retardos del detector, del microcontrolador y del SSR.
+
+Implementar un mecanismo de anticipación configurable, utilizando la medición de los cruces anteriores para predecir el siguiente cruce.
+
+La anticipación deberá permitir:
+
+- Activar el SSR antes del cruce correspondiente al inicio del ciclo seleccionado.
+- Desactivar el SSR antes del cruce correspondiente al final del último ciclo seleccionado, una vez iniciada correctamente la conducción de su último semiciclo.
+- Evitar semiciclos adicionales o faltantes.
+- Mantener el equilibrio entre semiciclos positivos y negativos.
+
+Utilizar un temporizador no bloqueante o PIO del RP2350 si es necesario para garantizar una temporización determinista. Evaluar las limitaciones de MicroPython antes de seleccionar el mecanismo.
+
+El parámetro de anticipación deberá ser configurable en microsegundos y validarse experimentalmente con un osciloscopio.
+
+## 6. Configuración y funciones
+
+Crear un módulo independiente denominado `burst_fire.py`, procurando que sea reutilizable.
+
+Incluir una clase denominada `BurstFireController`, con una interfaz similar a la siguiente:
+
+```python
+controller = BurstFireController(
+    zero_cross_pin=ZC_PIN,
+    output_pin=SSR_PIN,
+    mains_frequency=60,
+    window_cycles=60
+)
+
+controller.set_cycles(30)
+controller.start()
+controller.stop()
+controller.get_status()
+```
+
+Las GPIO deberán ser configurables y no deberán entrar en conflicto con las asignaciones existentes en el proyecto.
+
+Implementar las siguientes funciones:
+
+- `set_cycles(n)`: establece la cantidad de ciclos solicitados, entre 0 y 60.
+- `get_cycles()`: devuelve la cantidad de ciclos solicitados.
+- `get_power_percent()`: devuelve el porcentaje nominal de potencia.
+- `get_frequency()`: devuelve la frecuencia medida de la red.
+- `get_status()`: devuelve el estado del controlador y sus contadores.
+- `start()`: habilita el sistema de control.
+- `stop()`: desactiva inmediatamente la señal de control.
+- `is_synchronized()`: indica si existe una sincronización válida con la red eléctrica.
+
+Los cambios en la cantidad de ciclos deberán aplicarse al comienzo de la siguiente ventana, evitando alterar una secuencia de ciclos que ya se encuentra en ejecución.
+
+Como excepción, solicitar 0 ciclos o ejecutar STOP deberá desactivar inmediatamente la salida de control.
+
+## 7. Requisitos de las interrupciones
+
+Las interrupciones deben ser lo más rápidas y deterministas posible.
+
+- Evitar operaciones de punto flotante dentro de la ISR.
+- Evitar asignaciones dinámicas de memoria.
+- Evitar print(), operaciones de red, escrituras de archivos y funciones bloqueantes dentro de la ISR.
+- No utilizar sleep() ni sleep_ms() para controlar los ciclos.
+- Utilizar contadores enteros y variables de estado.
+- Proteger el acceso concurrente a variables compartidas.
+- Utilizar interrupciones hardware cuando estén soportadas y sean apropiadas.
+- Realizar los cálculos estadísticos y la impresión de información fuera de la ISR.
+
+El controlador deberá continuar funcionando aunque el programa principal esté realizando otras tareas, incluyendo mediciones de temperatura, comunicación Wi-Fi o envío de datos a SensorWatts.
+
+Si MicroPython no permite garantizar la temporización requerida bajo esas condiciones, proponer e implementar una solución mediante PIO o recursos hardware del RP2350.
+
+## 8. Seguridad y detección de errores
+
+Implementar las siguientes protecciones:
+
+- Inicializar siempre la GPIO de salida en LOW.
+- No habilitar el SSR hasta obtener varios cruces consecutivos válidos.
+- Rechazar interrupciones espurias mediante la validación del intervalo y la alternancia de los flancos.
+- Detectar la pérdida de sincronización.
+- Desactivar la salida si dejan de recibirse cruces por cero.
+- Utilizar un timeout configurable, inicialmente de aproximadamente 25 ms.
+- Desactivar la salida si la frecuencia medida está fuera de un rango aceptable configurable.
+- Reiniciar los contadores si se pierde la sincronización.
+- Cancelar cualquier activación pendiente al ejecutar STOP.
+- Evitar el reinicio automático de las resistencias después de un STOP o un fallo de sincronización sin una nueva autorización explícita.
+- Validar que la cantidad de ciclos sea un entero entre 0 y 60.
+- Mantener operativo el botón STOP existente.
+
+La supervisión de pérdida de sincronización no debe depender únicamente de que lleguen nuevas interrupciones de cruce por cero. Debe existir un mecanismo de supervisión independiente.
+
+Considerar que desactivar la señal de control no implica que el SSR deje de conducir instantáneamente: la interrupción física de corriente ocurre en el siguiente cruce por cero correspondiente.
+
+## 9. Información de diagnóstico
+
+Mostrar por el puerto serial, aproximadamente una vez por segundo y fuera de las interrupciones:
+
+```text
+Zero Cross: 120
+Frecuencia: 60.00 Hz
+Ciclos solicitados: 20/60
+Ciclos activos programados: 20
+Ciclos inactivos programados: 40
+Potencia nominal: 33.33 %
+Periodo medio: 8333 us
+Sincronizacion: OK
+SSR: ENABLED
+```
+
+Incluir también contadores de interrupciones rechazadas, pérdidas de sincronización y errores de temporización.
+
+Distinguir los ciclos programados por el controlador de los ciclos realmente conducidos por el SSR. Sin una medición de corriente o tensión en la carga, el software no puede confirmar físicamente la conducción.
+
+## 10. Pruebas requeridas
+
+Preparar un programa de prueba que permita introducir manualmente la cantidad de ciclos desde la consola serial, sin necesidad de utilizar inicialmente un PID.
+
+Verificar los siguientes casos:
+
+| Ciclos solicitados | Ciclos ON | Ciclos OFF | Potencia nominal |
+|---:|---:|---:|---:|
+| 0 | 0 | 60 | 0 % |
+| 1 | 1 | 59 | 1.667 % |
+| 10 | 10 | 50 | 16.667 % |
+| 15 | 15 | 45 | 25 % |
+| 20 | 20 | 40 | 33.333 % |
+| 30 | 30 | 30 | 50 % |
+| 45 | 45 | 15 | 75 % |
+| 59 | 59 | 1 | 98.333 % |
+| 60 | 60 | 0 | 100 % |
+
+Comprobar especialmente los casos de 0, 1, 59 y 60 ciclos.
+
+Cuando se soliciten 60 ciclos, la salida deberá permanecer activa continuamente mientras no exista un STOP, una modificación de la potencia o un fallo de sincronización. No deberá generar pulsos de apagado entre ventanas.
+
+También realizar pruebas de pérdida de señal, interrupciones espurias, cambios de potencia durante una ventana y activación del botón STOP.
+
+## 11. Integración con el proyecto existente
+
+Antes de modificar archivos, revisa la estructura completa del proyecto actual.
+
+- Identifica las GPIO que se utilizan actualmente.
+- Identifica el código PWM correspondiente a las resistencias.
+- Sustituye exclusivamente el PWM de las resistencias por Burst Fire Control.
+- Conserva el control del ventilador.
+- Conserva la lectura y calibración del PT100.
+- Conserva la conexión Wi-Fi y SensorWatts.
+- Conserva el botón STOP.
+- Evita modificar funciones no relacionadas con el nuevo sistema de control.
+
+Inicialmente, utiliza una variable configurable:
+
+```python
+CICLOS_RESISTENCIAS = 30
+```
+
+En el futuro, esta variable podrá ser modificada por un controlador PID de temperatura.
+
+## 12. Entregables
+
+Realiza las modificaciones directamente en el proyecto existente.
+
+Entrega:
+
+- Módulo completo `burst_fire.py`.
+- Programa de prueba independiente.
+- Integración con el código existente.
+- Explicación del algoritmo y de la máquina de estados.
+- Tabla de GPIO utilizadas.
+- Diagrama temporal de las señales.
+- Procedimiento de verificación mediante osciloscopio.
+- Documentación de los parámetros configurables.
+- Resultados de las pruebas de software que puedas ejecutar.
+- Identificación de las pruebas físicas pendientes.
+
+No afirmes que la sincronización física con el SSR está comprobada hasta que se valide experimentalmente.
+
+La prioridad del proyecto es conseguir un control de potencia preciso por ciclos completos, sincronizado con la red eléctrica, no bloqueante y con mecanismos de seguridad.

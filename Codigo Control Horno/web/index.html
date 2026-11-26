@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Control del horno</title>
+<style>
+:root{color-scheme:dark;--bg:#191919;--card:#343434;--line:#4a4a4a;--muted:#bcbcbc;--text:#f6f6f6;--green:#11bb55;--red:#ff827b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Arial,Helvetica,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.shell{width:min(1120px,100%);margin:auto;padding:38px 28px 28px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}h1{font-size:30px;line-height:1.2;letter-spacing:-.7px;margin:0 0 7px}header p{margin:0;color:var(--muted)}.connection{text-align:right;font-size:14px;color:var(--muted)}.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid #555;border-radius:25px;padding:7px 13px;color:#eee;font-size:14px;font-weight:600;margin-bottom:6px}.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#aaa}.badge.running{color:#65df94;border-color:#3b8055}.badge.running::before{background:var(--green)}.badge.error{color:#ffb5ae;border-color:#9d5550}.badge.error::before{background:var(--red)}.preview{padding:10px 16px;margin-bottom:18px;background:#483e26;border:1px solid #827044;border-radius:12px;color:#f2dba5}.hidden{display:none!important}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}.metric,.card{background:var(--card);border:1px solid var(--line);border-radius:22px}.metric{padding:22px 20px}.metric-head{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:16px;white-space:nowrap}.metric-head svg{width:19px;height:19px;stroke:var(--green);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.metric-value{font-size:36px;line-height:1.25;font-weight:700;letter-spacing:-1.1px;margin-top:13px;white-space:nowrap}.unit{font-size:19px;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:5px}.metric-note{font-size:14px;color:var(--muted);margin-top:8px;min-height:20px}.card{padding:24px;margin-bottom:22px}.control-top{display:flex;justify-content:space-between;gap:16px;margin-bottom:17px}.label{color:var(--muted);font-size:18px}.requested{font-size:48px;font-weight:700;letter-spacing:-1.5px;line-height:1.16;margin-top:3px}.nominal{text-align:right}.nominal-value{font-size:46px;line-height:1.2;letter-spacing:-1px;font-weight:700;color:var(--green);margin-top:3px}.slider-wrap{padding:1px 0 0}input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px;background:#444;border-radius:30px;margin:0;cursor:pointer;display:block}input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:28px;height:28px;border:0;border-radius:50%;background:white;box-shadow:0 1px 5px #0003}input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:white}input[type=range]:focus-visible{outline:2px solid var(--green);outline-offset:5px}.ticks{display:flex;justify-content:space-between;font-size:14px;color:#f5f5f5;margin:10px 8px 0}.control-bottom{border-top:1px solid var(--line);margin-top:21px;padding-top:18px;display:flex;justify-content:space-between;align-items:center;gap:20px}.control-help{color:var(--muted);font-size:14px;max-width:560px}.control-help strong{color:#eee;font-weight:500}.buttons{display:flex;gap:10px;flex:none}.button{border:1px solid transparent;border-radius:11px;padding:11px 24px;font-size:16px;font-weight:700;min-width:115px}.start{color:#fff;background:#139a49;border-color:#139a49}.start:hover:not(:disabled){background:#16ae53}.stop{color:#ffada6;background:#433331;border-color:#96534d}.stop:hover:not(:disabled){background:#533733}h2{font-size:24px;line-height:1.25;margin:0 0 11px;letter-spacing:-.3px}.cycle-description{font-size:14px;color:var(--muted);margin-bottom:23px}.bars{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));gap:3px;height:53px;position:relative;margin:0 24px}.bars::after{content:"";height:2px;position:absolute;left:0;right:0;top:63%;background:#aeb4b52a;pointer-events:none}.bar{background:#51565a;border-radius:1px}.bar.on{background:#12aa4e}.timeline{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);margin-top:29px}.divider{border:0;border-top:1px solid var(--line);margin:25px 0}.timing-grid{display:grid;grid-template-columns:1fr 1fr;gap:23px 45px}.timing-label{color:var(--muted);font-size:18px;margin-bottom:10px}.timing-value{font-size:36px;font-weight:700;letter-spacing:-.8px;line-height:1.15}.timing-value.on{color:var(--green)}.timing-value.small{font-size:30px}.footer{display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:14px;padding:0 3px}.notice{color:#ffd3a0;min-height:22px;margin-top:14px;font-size:14px}.muted{color:var(--muted)}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{padding:18px 14px}.metric-head{font-size:14px}.metric-value{font-size:29px}.unit{font-size:16px}.control-bottom{align-items:flex-start;flex-direction:column}.buttons{align-self:stretch}.button{flex:1}.bars{margin:0;gap:2px}.shell{padding:28px 20px}.requested{font-size:42px}.nominal-value{font-size:40px}}
+@media(max-width:560px){header{gap:12px}header>div:first-child{min-width:0}.connection{flex:0 0 112px;max-width:112px;font-size:13px}.metric-head{white-space:normal;align-items:flex-start;min-height:36px;line-height:1.3}.shell{padding:24px 14px}header{align-items:flex-start;margin-bottom:20px}h1{font-size:25px}header p{font-size:14px;max-width:185px}.connection{max-width:130px}.badge{font-size:13px;padding:6px 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}.metric{padding:17px 15px;border-radius:17px}.metric-value{font-size:32px}.metric-head{font-size:14px}.card{padding:20px 17px;border-radius:18px;margin-bottom:16px}.label{font-size:16px}.requested{font-size:37px}.nominal-value{font-size:34px}.control-top{gap:10px}.bars{gap:1px;height:45px}.timeline{margin-top:20px;font-size:14px}h2{font-size:21px}.timing-label{font-size:15px}.timing-value{font-size:28px}.timing-value.small{font-size:26px}.timing-grid{gap:22px 20px}.footer{flex-direction:column;gap:7px}.button{padding:12px 17px}.divider{margin:22px 0}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><div><h1>Control del horno</h1><p>Potencia por ciclos completos</p></div><div class="connection"><div id="statusBadge" class="badge">Conectando</div><div id="mainsStatus">Esperando estado de la Pico</div></div></header>
+<div id="previewBanner" class="preview hidden">Vista previa · datos simulados. Esta página no controla la Pico.</div>
+<section class="metrics" aria-label="Mediciones">
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v8"/></svg>Temperatura filtrada</div><div class="metric-value"><span id="temperature">--</span><span class="unit">°C</span></div><div id="temperatureNote" class="metric-note">PT100 · esperando lectura</div></article>
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-12 6 12 9 0s6 12 9 0"/></svg>Voltaje</div><div class="metric-value"><span id="voltage">--</span><span class="unit">V</span></div><div class="metric-note sw-note">SensorWatts · sin datos</div></article>
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-5 10h6l-1 8 9-12h-7l2-6"/></svg>Corriente</div><div class="metric-value"><span id="current">--</span><span class="unit">A</span></div><div class="metric-note sw-note">SensorWatts · sin datos</div></article>
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m-5-6a8 8 0 1 0 10 0"/></svg>Potencia</div><div class="metric-value"><span id="power">--</span><span class="unit">W</span></div><div class="metric-note sw-note">SensorWatts · sin datos</div></article>
+</section>
+<section class="card" aria-label="Control de ciclos">
+<div class="control-top"><div><label class="label" for="cycles">Ciclos solicitados</label><div id="requested" class="requested">30 / 60</div></div><div class="nominal"><div class="label">Potencia nominal</div><div id="nominal" class="nominal-value">50.00 %</div></div></div>
+<div class="slider-wrap"><input id="cycles" type="range" min="0" max="60" step="1" value="30" disabled aria-describedby="sliderHelp" aria-valuetext="30 ciclos de 60"><div class="ticks" aria-hidden="true"><span>0</span><span>15</span><span>30</span><span>45</span><span>60</span></div></div>
+<div class="control-bottom"><div id="sliderHelp" class="control-help"><strong id="windowState">Esperando estado de la Pico.</strong><br>Los cambios se aplican al inicio de la siguiente ventana. Seleccionar 0 detiene inmediatamente la salida.</div><div class="buttons"><button id="start" class="button start" disabled>Iniciar</button><button id="stop" class="button stop">Detener</button></div></div>
+<div id="notice" class="notice" role="status" aria-live="polite"></div>
+</section>
+<section class="card" aria-labelledby="cyclesTitle"><h2 id="cyclesTitle">Ciclos programados para la carga</h2><div class="cycle-description">Ventana nominal de 60 ciclos a 60 Hz · La barra muestra el programa de control.</div><div id="bars" class="bars" role="img" aria-label="Esperando programa de ciclos"></div><div class="timeline" aria-hidden="true"><span>0 ms</span><span>500 ms</span><span>1000 ms</span></div><hr class="divider"><div class="timing-grid"><div><div class="timing-label">Tiempo ON nominal</div><div id="onTime" class="timing-value on">-- ms</div></div><div><div class="timing-label">Tiempo OFF nominal</div><div id="offTime" class="timing-value">-- ms</div></div><div><div class="timing-label">Semiciclos activos</div><div id="activeHalf" class="timing-value small">--</div></div><div><div class="timing-label">Semiciclos inactivos</div><div id="inactiveHalf" class="timing-value small">--</div></div></div></section>
+<footer class="footer"><span id="sensorStatus">SensorWatts: esperando primera lectura</span><span id="deviceStatus">GP9 · control de resistencias</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), slider=$('cycles');
+const bars=Array.from({length:60},()=>{const el=document.createElement('span');el.className='bar';el.setAttribute('aria-hidden','true');$('bars').appendChild(el);return el;});
+let state=null,connected=false,desired=30,pending=null,cycleBusy=false,timer=null,editing=false,epoch=0,starting=false;
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function requested(n){desired=n;slider.value=String(n);$('requested').textContent=n+' / 60';$('nominal').textContent=(n*100/60).toFixed(2)+' %';slider.setAttribute('aria-valuetext',n+' ciclos de 60');}
+function number(id,value,digits){$(id).textContent=typeof value==='number'&&Number.isFinite(value)?value.toFixed(digits):'--';}
+function notice(text){$('notice').textContent=text;}
+function render(s){
+ if(!s||!s.control)return;
+ if(state&&s.session===state.session&&s.control_revision<state.control_revision)return;
+ if(state&&s.session!==state.session){epoch++;pending=null;clearTimeout(timer);notice('La Pico se reinició. Revisa los ciclos antes de iniciar.');}
+ state=s;connected=true;slider.disabled=false;
+ const c=s.control,t=s.temperature,w=s.sensorwatts;
+ if(!editing&&!cycleBusy&&pending===null&&!starting)requested(c.requested_cycles);
+ const running=c.enabled&&c.synchronized,acquiring=c.enabled&&!c.synchronized;
+ const fault=!c.enabled&&!['STOP','ZERO_REQUEST','NONE'].includes(c.fault);
+ const badge=$('statusBadge');badge.textContent=running?'En marcha':acquiring?'Sincronizando':fault?'Control detenido':'Detenido';badge.className='badge'+(running?' running':fault?' error':'');
+ $('mainsStatus').textContent=c.frequency_hz?'Red '+c.frequency_hz.toFixed(2)+' Hz':acquiring?'Adquiriendo cruces por cero':fault?'Revisar señal de cruce por cero':'Listo para iniciar';
+ $('previewBanner').classList.toggle('hidden',!s.preview);
+ $('start').disabled=starting||c.enabled||desired===0;
+ number('temperature',t.valid?t.filtered_c:null,1);$('temperatureNote').textContent=t.valid?'PT100 · lectura filtrada':'PT100 · sin lectura válida';
+ number('voltage',w.valid?w.voltage_v:null,2);number('current',w.valid?w.current_a:null,2);number('power',w.valid?w.power_w:null,2);
+ document.querySelectorAll('.sw-note').forEach(el=>el.textContent=w.valid?'SensorWatts · actualizado':'SensorWatts · sin datos');
+ $('sensorStatus').textContent=w.valid?'SensorWatts: lectura actualizada':'SensorWatts: sin lectura actualizada';
+ $('deviceStatus').textContent='GP9: '+(c.output_high?'HIGH':'LOW')+' · '+(s.network.ip||'Red local');
+ const n=c.programmed_cycles;bars.forEach((el,i)=>el.classList.toggle('on',i<n));$('bars').setAttribute('aria-label',n+' ciclos activos y '+(60-n)+' inactivos programados');
+ $('onTime').textContent=c.on_ms.toFixed(2)+' ms';$('offTime').textContent=c.off_ms.toFixed(2)+' ms';$('activeHalf').textContent=c.active_half_cycles;$('inactiveHalf').textContent=c.inactive_half_cycles;
+ $('windowState').textContent=c.enabled?(c.requested_cycles!==c.active_cycles?'Cambio pendiente · ventana en curso: '+c.active_cycles+'/60.':'Ventana en curso: '+c.active_cycles+'/60.'):'Salida detenida. Pulsa Iniciar para habilitar los ciclos.';
+ if(fault)notice('Control detenido por '+c.fault+'. Revisa la señal antes de pulsar Iniciar.');
+}
+function offline(){connected=false;slider.disabled=true;$('start').disabled=true;$('statusBadge').className='badge error';$('statusBadge').textContent='Sin conexión';$('mainsStatus').textContent='Sin estado actualizado de la Pico';['temperature','voltage','current','power','activeHalf','inactiveHalf'].forEach(id=>$(id).textContent='--');$('onTime').textContent='-- ms';$('offTime').textContent='-- ms';bars.forEach(el=>el.classList.remove('on'));$('windowState').textContent='No se puede confirmar el estado de la salida.';$('sensorStatus').textContent='Sin actualización de mediciones';$('deviceStatus').textContent='Estado de GP9 no disponible';}
+async function api(path,payload){
+ const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),3000);
+ try{
+  const response=await fetch(path,payload===undefined?{cache:'no-store',signal:abort.signal}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:abort.signal});
+  const data=await response.json();
+  if(!response.ok||data.ok===false){if(data.state)render(data.state);throw new Error(data.error||'La orden no fue aceptada');}
+  render(data);return data;
+ }catch(error){if(error.name==='AbortError'||error instanceof TypeError){offline();throw new Error('Sin respuesta de la Pico. Revisa la conexión.');}throw error;}
+ finally{clearTimeout(timeout);}
+}
+function credentials(){if(!state)throw new Error('Esperando estado de la Pico');return {session:state.session,revision:state.control_revision};}
+async function flushCycles(){
+ if(cycleBusy||pending===null||!connected)return;
+ const n=pending;pending=null;cycleBusy=true;const myEpoch=epoch;
+ try{await api('/api/cycles',Object.assign(credentials(),{cycles:n}));if(myEpoch===epoch)notice(n===0?'Salida detenida. Se requiere Iniciar para volver a habilitarla.':'Solicitud de '+n+'/60 recibida.');}
+ catch(error){if(myEpoch===epoch){pending=null;notice(error.message);}}
+ finally{cycleBusy=false;if(pending!==null)flushCycles();else if(state&&!editing&&!starting)requested(state.control.requested_cycles);}
+}
+async function stopControl(zero=false){
+ epoch++;const myEpoch=epoch;pending=null;clearTimeout(timer);starting=false;$('start').disabled=true;
+ if(zero)requested(0);notice('Enviando parada...');
+ try{await api(zero?'/api/cycles':'/api/stop',zero?{cycles:0}:{});if(myEpoch===epoch)notice('Salida detenida. Se requiere Iniciar para volver a habilitarla.');}
+ catch(error){notice(error.message+' No se pudo confirmar la parada.');}
+}
+slider.addEventListener('pointerdown',()=>editing=true);
+window.addEventListener('pointerup',()=>{editing=false;});
+slider.addEventListener('blur',()=>editing=false);
+slider.addEventListener('input',()=>{const n=Number(slider.value);requested(n);notice('');clearTimeout(timer);if(n===0){stopControl(true);return;}pending=n;$('start').disabled=!connected||starting||(state&&state.control.enabled);timer=setTimeout(flushCycles,160);});
+$('stop').addEventListener('click',()=>stopControl(false));
+$('start').addEventListener('click',async()=>{
+ if(starting||!connected||desired===0)return;
+ const myEpoch=epoch;starting=true;$('start').disabled=true;clearTimeout(timer);notice('Preparando inicio...');
+ try{
+  while((cycleBusy||pending!==null)&&myEpoch===epoch){if(!cycleBusy)await flushCycles();else await delay(20);}
+  if(myEpoch!==epoch)return;
+  if(state.control.requested_cycles!==desired)await api('/api/cycles',Object.assign(credentials(),{cycles:desired}));
+  if(myEpoch!==epoch)return;
+  await api('/api/start',credentials());if(myEpoch===epoch)notice('Control habilitado. Los ciclos siguen la señal de cruce por cero.');
+ }catch(error){if(myEpoch===epoch)notice(error.message);}
+ finally{starting=false;if(state&&connected)render(state);}
+});
+async function poll(){try{await api('/api/status');}catch(error){notice(error.message);}finally{setTimeout(poll,500);}}
+requested(30);poll();
+</script>
+</body>
+</html>
