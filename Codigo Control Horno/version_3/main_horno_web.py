@@ -20,11 +20,7 @@ async def temperature_task(state, sensor):
     while True:
         reading = sensor.read()
         state.update_temperature(reading)
-        if reading["valid"]:
-            print("PT100: raw={:.1f} T={:.1f} C Tf={:.1f} C".format(
-                reading["raw"], reading["temperature_c"], reading["filtered_c"]))
-        else:
-            print("PT100: ADC en limite; temperatura no disponible")
+        print("PT100 raw =", reading["raw"])
         siguiente = ticks_add(siguiente, PERIODO_MS)
         espera = ticks_diff(siguiente, ticks_ms())
         if espera <= 0:
@@ -81,23 +77,6 @@ async def wifi_task(state, wlan):
         await asyncio.sleep(0.5)
 
 
-async def diagnostics_task(state):
-    while True:
-        s = state.snapshot()
-        c = s["control"]
-        print("Burst: {}/60 solicitado, {}/60 programado | {} | sync={} | rechazo={} perdida={} tiempo={}".format(
-            c["requested_cycles"], c["programmed_cycles"],
-            "ENABLED" if c["enabled"] else c["fault"], c["synchronized"],
-            c["rejected_edges"], c["sync_losses"], c["timing_errors"]))
-        sw = s["sensorwatts"]
-        if sw["valid"]:
-            print("SensorWatts: {:.2f} V | {:.2f} A | {:.2f} W".format(
-                sw["voltage_v"], sw["current_a"], sw["power_w"]))
-        else:
-            print("SensorWatts:", sw["error"] or "Lectura no actualizada")
-        await asyncio.sleep(1)
-
-
 async def run_horno_web():
     controller = crear_controlador()
     server = None
@@ -116,8 +95,7 @@ async def run_horno_web():
         server = await asyncio.start_server(app.client, "0.0.0.0", WEB_PORT, backlog=4)
         tasks = [asyncio.create_task(temperature_task(state, sensor)),
                  asyncio.create_task(sensorwatts_task(state)),
-                 asyncio.create_task(wifi_task(state, wlan)),
-                 asyncio.create_task(diagnostics_task(state))]
+                 asyncio.create_task(wifi_task(state, wlan))]
         await asyncio.gather(*tasks)
     finally:
         controller.stop()

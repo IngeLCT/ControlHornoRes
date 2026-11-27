@@ -74,6 +74,7 @@ class BrowserMeasurementLog {
   this.lastKey=key;
   const elapsed=Math.round(this.elapsed()),c=snapshot&&snapshot.control,t=snapshot&&snapshot.temperature,w=snapshot&&snapshot.sensorwatts;
   const row={sensorwatts_tiempo_s:w?w.time_s:null,tiempo_s:elapsed/1000,fecha_iso:new Date().toISOString(),temperatura_sin_filtrar_C:t&&t.valid?t.temperature_c:null,temperatura_C:t&&t.valid?t.filtered_c:null,
+   temperatura_cvd_C:t&&t.valid&&t.cvd_valid?t.cvd_filtered_c:null,temperatura_cvd_sin_filtrar_C:t&&t.valid&&t.cvd_valid?t.cvd_temperature_c:null,
    voltaje_V:w&&w.valid?w.voltage_v:null,corriente_A:w&&w.valid?w.current_a:null,potencia_W:w&&w.valid?w.power_w:null,
    ciclos_solicitados:c?c.requested_cycles:null,ciclos_programados:c?c.programmed_cycles:null,
    modo:c?(c.active_mode==='variable'?'Tiempo Variable':'Tiempo Constante'):'',estado:snapshot?'lectura':'sin_conexion'};
@@ -97,8 +98,8 @@ class BrowserMeasurementLog {
  async download(){
   if(!await this.initialized)throw new Error('IndexedDB no está disponible');
   await this.writes;
-  const db=await this.open(),parts=['\ufefftiempo_s,fecha_iso,sensorwatts_tiempo_s,temperatura_C,temperatura_sin_filtrar_C,voltaje_V,corriente_A,potencia_W,ciclos_solicitados,ciclos_programados,modo,estado\r\n'];
-  const fields=['tiempo_s','fecha_iso','sensorwatts_tiempo_s','temperatura_C','temperatura_sin_filtrar_C','voltaje_V','corriente_A','potencia_W','ciclos_solicitados','ciclos_programados','modo','estado'];
+  const db=await this.open(),parts=['\ufefftiempo_s,fecha_iso,sensorwatts_tiempo_s,temperatura_C,temperatura_sin_filtrar_C,voltaje_V,corriente_A,potencia_W,ciclos_solicitados,ciclos_programados,modo,estado,temperatura_cvd_C,temperatura_cvd_sin_filtrar_C\r\n'];
+  const fields=['tiempo_s','fecha_iso','sensorwatts_tiempo_s','temperatura_C','temperatura_sin_filtrar_C','voltaje_V','corriente_A','potencia_W','ciclos_solicitados','ciclos_programados','modo','estado','temperatura_cvd_C','temperatura_cvd_sin_filtrar_C'];
   const cell=value=>value==null?'':('"'+String(value).replace(/"/g,'""')+'"');
   await new Promise((resolve,reject)=>{const tx=db.transaction('mediciones','readonly'),req=tx.objectStore('mediciones').openCursor();req.onsuccess=()=>{const cursor=req.result;if(cursor){parts.push(fields.map(key=>cell(cursor.value[key])).join(',')+'\r\n');cursor.continue();}};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('No se pudo leer el registro'));});
   const blob=new Blob(parts,{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');

@@ -1,0 +1,28 @@
+body.body--dark { background: #191919; color: #f6f6f6; font-family: Arial, Helvetica, sans-serif; }
+.nicegui-content.horno-shell { width: min(1120px, 100%); margin: auto; padding: 38px 28px 28px; gap: 18px; }
+.horno-header { width: 100%; justify-content: space-between; align-items: center; }
+.horno-title { font-size: 30px; font-weight: 700; letter-spacing: -.7px; }
+.horno-muted { color: #c4c4c4; }
+.horno-badge { border: 1px solid #89514e; padding: 7px 13px; border-radius: 25px; color: #ffb5ae; }
+.horno-badge.online { color: #65df94; border-color: #3b8055; }
+.horno-grid { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.horno-temperature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.horno-shell .horno-card { background: #343434; border: 1px solid #4a4a4a; border-radius: 22px; padding: 22px; box-shadow: none; }
+.horno-value { font-size: 36px; font-weight: 700; line-height: 1.2; }
+.horno-section { font-size: 24px; font-weight: 700; }
+.horno-shell .q-btn { border-radius: 11px; text-transform: none; font-weight: 700; }
+.horno-cycles { width: 100%; display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); height: 53px; gap: 2px; }
+.horno-cycle { background: #51565a; border-radius: 1px; }
+.horno-cycle.on { background: #12aa4e; }
+@media (max-width: 560px) {
+    .nicegui-content.horno-shell { padding: 22px 14px; }
+    .horno-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .horno-shell .horno-card { padding: 16px; }
+    .horno-value { font-size: 28px; }
+    .horno-cycles { gap: 1px; }
+}
+
+.horno-gain { width: 12rem; max-width: 100%; }
+.horno-gain .q-field__control { min-height: 70px; }
+.horno-gain .q-field__native { font-size: 24px; }
+.horno-gain .q-field__label { font-size: 20px; }

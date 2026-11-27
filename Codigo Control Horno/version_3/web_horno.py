@@ -31,6 +31,7 @@ class HornoState:
         self.sensorwatts_at = None
         self.measurement_id = 0
         self.measurement_temperature = None
+        self.measurement_temperature_at = None
         self.sensorwatts_error = "Esperando primera lectura"
         self.wifi_connected = False
         self.ip = ""
@@ -56,6 +57,7 @@ class HornoState:
         if self.sensorwatts is None or self.sensorwatts["time_s"] != reading["time_s"]:
             self.measurement_id += 1
             self.measurement_temperature = dict(self.temperature) if self.temperature is not None else None
+            self.measurement_temperature_at = self.temperature_at
             self.sensorwatts = dict(reading)
         self.sensorwatts_at = self.clock()
         self.sensorwatts_error = None
@@ -76,10 +78,12 @@ class HornoState:
         control["off_ms"] = (60 - programmed) * 1000.0 / 60
         control["active_half_cycles"] = programmed * 2
         control["inactive_half_cycles"] = (60 - programmed) * 2
-        temp_age = ticks_diff(now, self.temperature_at) if self.temperature_at is not None else None
+        temp_age = ticks_diff(now, self.measurement_temperature_at) if self.measurement_temperature_at is not None else None
         temperature = self.measurement_temperature
-        temp_valid = (temperature is not None and temperature["valid"]
-                      and temp_age is not None and 0 <= temp_age <= 3500)
+        temp_fresh = (temperature is not None and temp_age is not None
+                      and 0 <= temp_age <= 3500)
+        temp_valid = temp_fresh and temperature["valid"]
+        cvd_valid = temp_valid and temperature.get("cvd_valid", False)
         sw_age = ticks_diff(now, self.sensorwatts_at) if self.sensorwatts_at is not None else None
         sw_valid = (self.sensorwatts is not None and self.sensorwatts_error is None
                     and sw_age is not None and 0 <= sw_age <= self.stale_ms)
@@ -88,8 +92,12 @@ class HornoState:
             "preview": self.preview, "control": control, "measurement_id": self.measurement_id,
             "network": {"connected": self.wifi_connected, "ip": self.ip},
             "temperature": {"valid": bool(temp_valid), "age_ms": temp_age,
+                            "raw": temperature.get("raw") if temp_fresh else None,
                             "filtered_c": temperature["filtered_c"] if temp_valid else None,
-                            "temperature_c": temperature.get("temperature_c") if temp_valid else None},
+                            "temperature_c": temperature.get("temperature_c") if temp_valid else None,
+                            "cvd_valid": bool(cvd_valid),
+                            "cvd_temperature_c": temperature.get("cvd_temperature_c") if cvd_valid else None,
+                            "cvd_filtered_c": temperature.get("cvd_filtered_c") if cvd_valid else None},
             "sensorwatts": {"valid": bool(sw_valid), "age_ms": sw_age,
                             "error": self.sensorwatts_error,
                             "time_s": self.sensorwatts["time_s"] if sw_valid else None,
@@ -159,6 +167,7 @@ class HornoWebServer:
                 token = "-".join(str(value) for value in (
                     snapshot["session"], snapshot["control_revision"], snapshot["measurement_id"],
                     c["enabled"], c["fault"], c["synchronized"], c["active_cycles"], c["active_mode"],
+                    snapshot["temperature"]["valid"],
                     snapshot["sensorwatts"]["valid"], snapshot["sensorwatts"]["error"],
                     snapshot["network"]["connected"]))
                 # El token viaja como texto hexadecimal, sin caracteres reservados de URL.

@@ -1,0 +1,13 @@
+# Entornos virtuales locales
+.venv/
+.venv_*/
+.venv-*/
+venv/
+
+# Bytecode y caches de Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

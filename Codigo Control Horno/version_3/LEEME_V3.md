@@ -50,10 +50,9 @@ con la misma conversion de voltaje, ganancia 14.44, corriente 0.95 mA,
 R0=100 y coeficiente 0.00385.
 
 Se eliminaron offset_raw, CAL_BAJA, CAL_ALTA y la funcion de ajuste que los
-usaba. Se mantiene el filtro exponencial: Tf = 0.5*T + 0.5*Tf_anterior.
+usaba. El filtro exponencial usa alfa 0.8: Tf = 0.8*T + 0.2*Tf_anterior.
 La primera lectura valida inicializa el filtro; una entrada ADC en limite
-invalida la lectura y reinicia el filtro. Al conservar alfa y aumentar la
-frecuencia de actualizacion, el filtro responde mas rapido en tiempo real.
+invalida la lectura y reinicia el filtro.
 
 El refresco del navegador es cada 1000 ms; SensorWatts sigue con su
 propio periodo de 1 s. Las tres pruebas adicionales verifican una conversion
@@ -76,7 +75,14 @@ tambien genera una medicion. Los cambios de V, A o W con el mismo Tiempo no
 crean mediciones ni reemplazan la muestra publicada. Si falta Tiempo o es
 invalido, la lectura se rechaza. El CSV incluye sensorwatts_tiempo_s ademas del
 tiempo transcurrido del registro. PT100 sigue muestreando cada 100 ms con alfa
-0.5, sin cambios en el calculo. La temperatura sin filtrar es referencia.
+0.8. La temperatura sin filtrar es referencia.
+
+La antiguedad de la temperatura corresponde a la muestra PT100 publicada,
+cuya marca de tiempo se guarda junto con sus valores al cambiar Tiempo.
+Las lecturas posteriores del PT100 no rejuvenecen esa muestra. Al superar
+3500 ms se marca como invalida y se informa al navegador, aunque Tiempo
+no cambie. Se eliminaron las impresiones periodicas del PT100 y la tarea
+de diagnosticos en consola.
 
 El navegador consulta cada segundo con un token: la Pico responde sin cuerpo
 (HTTP 204) si no hay novedades. Las ordenes, cambios de control, fallos y validez
@@ -94,3 +100,32 @@ controlador conserva los datos para descarga manual. Si el navegador bloquea
 la descarga automatica, usar Descargar CSV.
 
 Esta actualizacion no se ha cargado en la Pico.
+
+## Comparacion de temperatura lineal y CVD
+
+Se conserva leer_temperatura y su conversion lineal con ALPHA_PT=0.00385.
+Sobre la misma resistencia y la misma lectura ADC se calcula tambien CVD:
+A_PT=3.9083e-3, B_PT=-5.775e-7, x=R/R0-1,
+T_cvd=2*x/(A_PT+sqrt(A_PT*A_PT+4*B_PT*x)).
+Cada calculo mantiene su propio filtro exponencial con alfa 0.8.
+
+La rama CVD se aplica desde 0 C (R >= R0); fuera de su dominio se publica
+como no disponible y se reinicia solo su filtro. El calculo lineal sigue
+disponible. Una lectura ADC en limite reinicia ambos filtros.
+
+El panel muestra Actual y CVD, filtradas y sin filtrar, y la diferencia
+filtrada CVD menos Actual. Ambos resultados y su marca de tiempo se guardan
+juntos al cambiar Tiempo de SensorWatts y caducan juntos a los 3500 ms.
+La API agrega cvd_valid, cvd_temperature_c y cvd_filtered_c dentro de
+temperature. El CSV conserva las columnas anteriores y agrega al final
+temperatura_cvd_C (filtrada) y temperatura_cvd_sin_filtrar_C; si CVD no esta
+disponible, esas celdas quedan vacias.
+
+## Valor ADC raw
+
+El panel muestra ADC raw (GP27), entero de 0 a 65535 correspondiente a la
+misma muestra publicada de las temperaturas. Tambien muestra los extremos
+0 y 65535 para diagnosticar saturacion aunque la temperatura sea invalida;
+al caducar la muestra o perder conexion se muestra --.
+La API incluye temperature.raw. La consola de Thonny imprime
+PT100 raw = <valor> en cada lectura del PT100, cada 100 ms nominales.

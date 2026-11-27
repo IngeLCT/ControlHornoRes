@@ -1,0 +1,4 @@
+nicegui>=3.5,<4
+httpx>=0.28,<1
+godirect==1.2.1
+plotly>=6,<7

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Control del horno · V4</title>
+<style>
+/* ESTILOS_CSS */
+</style>
+</head>
+<body>
+<main class="shell">
+<header><div><h1>Control del horno · V4</h1><p>Control de ciclos seleccionable</p></div><div class="connection"><div id="statusBadge" class="badge">Conectando</div><div id="mainsStatus">Esperando estado de la Pico</div></div></header>
+<div id="previewBanner" class="preview hidden">Vista previa · datos simulados. Esta página no controla la Pico.</div>
+<section class="metrics" aria-label="Temperatura CVD PT100">
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v8"/></svg>CVD · filtrada</div><div class="metric-value"><span id="temperatureCvd">--</span><span class="unit">°C</span></div><div id="temperatureCvdNote" class="metric-note">CVD ≥ 0 °C · alfa 0.8</div></article>
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v8"/></svg>CVD · sin filtrar</div><div class="metric-value"><span id="temperatureCvdRaw">--</span><span class="unit">°C</span></div><div id="temperatureCvdRawNote" class="metric-note">CVD ≥ 0 °C · referencia</div></article>
+</section>
+<section class="metrics electrical" aria-label="Mediciones SensorWatts">
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-12 6 12 9 0s6 12 9 0"/></svg>Voltaje</div><div class="metric-value"><span id="voltage">--</span><span class="unit">V</span></div><div class="metric-note sw-note">SensorWatts · sin datos</div></article>
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-5 10h6l-1 8 9-12h-7l2-6"/></svg>Corriente</div><div class="metric-value"><span id="current">--</span><span class="unit">A</span></div><div class="metric-note sw-note">SensorWatts · sin datos</div></article>
+<article class="metric"><div class="metric-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m-5-6a8 8 0 1 0 10 0"/></svg>Potencia</div><div class="metric-value"><span id="power">--</span><span class="unit">W</span></div><div class="metric-note sw-note">SensorWatts · sin datos</div></article>
+</section>
+<section class="card" aria-label="Control de ciclos">
+<div class="control-top"><div><label class="label" for="powerPercent">Potencia solicitada</label><div id="requested" class="requested">0 %</div></div><div class="nominal"><div class="label">Ciclos activos / ventana</div><div id="nominal" class="nominal-value">0 / 60</div></div></div>
+<div class="mode-control"><label for="mode">Modo de control</label><select id="mode" disabled><option value="variable" selected>Tiempo Variable</option><option value="constant">Tiempo Constante</option></select><div id="modeDescription" class="muted">Bloques ON/OFF de la tabla repetidos en 60 ciclos.</div></div><div class="slider-wrap"><input id="powerPercent" type="range" min="0" max="100" step="10" value="0" disabled aria-describedby="sliderHelp" aria-valuetext="0 por ciento"><div class="ticks" aria-hidden="true"><span>0 %</span><span>20 %</span><span>40 %</span><span>60 %</span><span>80 %</span><span>100 %</span></div></div>
+<div class="control-bottom"><div id="sliderHelp" class="control-help"><strong id="windowState">Esperando estado de la Pico.</strong><br>Los cambios se aplican al inicio de la siguiente ventana. Seleccionar 0 detiene inmediatamente la salida.</div><div class="buttons"><button id="start" class="button start" disabled>Iniciar</button><button id="testControl" class="button test" disabled>Prueba Control</button><button id="stop" class="button stop">Detener</button></div></div>
+<p id="testProgress" class="muted" role="status">De 10 % a 100 % · 30 s y 30 mediciones nuevas por nivel · aproximadamente 5 min.</p>
+<div id="notice" class="notice" role="status" aria-live="polite"></div>
+</section>
+<section class="card" aria-labelledby="cyclesTitle"><h2 id="cyclesTitle">Ciclos programados para la carga</h2><div class="cycle-description">Ventana nominal de 60 ciclos a 60 Hz · La barra muestra el programa del modo activo.</div><p id="blockPattern" class="muted" role="status">Patrón activo: esperando estado</p><div id="bars" class="bars" role="img" aria-label="Esperando programa de ciclos"></div><div class="timeline" aria-hidden="true"><span>0 ms</span><span>500 ms</span><span>1000 ms</span></div><hr class="divider"><div class="timing-grid"><div><div class="timing-label">Tiempo ON total nominal</div><div id="onTime" class="timing-value on">-- ms</div></div><div><div class="timing-label">Tiempo OFF total nominal</div><div id="offTime" class="timing-value">-- ms</div></div><div><div class="timing-label">Semiciclos activos</div><div id="activeHalf" class="timing-value small">--</div></div><div><div class="timing-label">Semiciclos inactivos</div><div id="inactiveHalf" class="timing-value small">--</div></div></div></section>
+<section class="card"><h2>Registro de mediciones</h2><p id="logStatus" class="muted">Abriendo IndexedDB…</p><button id="downloadCsv" class="button start">Descargar CSV</button><p class="muted" style="font-size:14px">Registro en este navegador solo cuando cambia Tiempo de SensorWatts. Detener descarga automáticamente el CSV. Cada inicio borra el registro anterior y crea uno nuevo. Mantén esta página abierta para registrar; los datos guardados permanecen en este navegador.</p></section>
+<section class="card"><h2>Registro de Prueba Control</h2><p id="testLogStatus" class="muted">Abriendo base de datos de la prueba…</p><button id="downloadTestCsv" class="button test">Descargar CSV de prueba</button><p class="muted">Base de datos independiente del registro manual. Guarda 30 mediciones nuevas por nivel: porcentaje, ciclos, potencia nominal, voltaje, corriente, potencia y temperatura CVD filtrada. Al completar el nivel de 100 %, el horno se detiene y descarga el CSV de 300 registros. Detener permite finalizar antes y descargar el registro parcial.</p><p class="muted">Mantén esta página abierta. Si SensorWatts deja de entregar mediciones nuevas o el navegador deja de confirmar su guardado, la prueba se detiene. Cada nueva prueba reemplaza solamente el registro de prueba anterior.</p></section>
+<footer class="footer"><span id="sensorStatus">SensorWatts: esperando primera lectura</span><span id="deviceStatus">GP9 · control de resistencias</span></footer>
+</main>
+<script>
+/* REGISTRO_INDEXEDDB */
+</script>
+<script>
+/* CONTROL_JS */
+</script>
+
+</body>
+</html>

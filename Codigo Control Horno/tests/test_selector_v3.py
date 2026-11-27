@@ -90,14 +90,18 @@ class SelectorV3Tests(unittest.TestCase):
     def test_measurements_only_change_with_sensorwatts_time_and_latch_latest_temperature(self):
         state=self.web.HornoState(self.c,clock=lambda:1000)
         sw={"voltage_v":120.0,"current_a":2.0,"power_w":240.0,"time_s":306}
-        state.update_temperature({"valid":True,"temperature_c":70.0,"filtered_c":65.0})
+        state.update_temperature({"valid":True,"raw":35000,"temperature_c":70.0,"filtered_c":65.0,
+                                  "cvd_valid":True,"cvd_temperature_c":69.0,"cvd_filtered_c":64.0})
         state.update_sensorwatts(sw)
         first=state.snapshot()
         self.assertEqual(first["measurement_id"],1)
-        state.update_temperature({"valid":True,"temperature_c":72.0,"filtered_c":66.0})
+        state.update_temperature({"valid":True,"raw":36000,"temperature_c":72.0,"filtered_c":66.0,
+                                  "cvd_valid":True,"cvd_temperature_c":71.0,"cvd_filtered_c":65.0})
         state.update_sensorwatts(dict(sw))
         self.assertEqual(state.snapshot()["measurement_id"],1)
         self.assertEqual(state.snapshot()["temperature"]["temperature_c"],70.0)
+        self.assertEqual(state.snapshot()["temperature"]["raw"],35000)
+        self.assertEqual(state.snapshot()["temperature"]["cvd_temperature_c"],69.0)
         sw["power_w"]=241.0
         state.update_sensorwatts(sw)
         self.assertEqual(state.snapshot()["measurement_id"],1)
@@ -108,12 +112,112 @@ class SelectorV3Tests(unittest.TestCase):
         self.assertEqual(second["measurement_id"],2)
         self.assertEqual(second["temperature"]["temperature_c"],72.0)
         self.assertEqual(second["temperature"]["filtered_c"],66.0)
+        self.assertEqual(second["temperature"]["raw"],36000)
+        self.assertTrue(second["temperature"]["cvd_valid"])
+        self.assertEqual(second["temperature"]["cvd_temperature_c"],71.0)
+        self.assertEqual(second["temperature"]["cvd_filtered_c"],65.0)
         sw["time_s"]=0
         state.update_sensorwatts(sw)
         self.assertEqual(state.snapshot()["measurement_id"],3)
         self.assertEqual(state.snapshot()["sensorwatts"]["time_s"],0)
         state.update_sensorwatts(dict(sw))
         self.assertEqual(state.snapshot()["measurement_id"],3)
+
+    def test_raw_adc_limits_are_visible_even_when_temperature_is_invalid(self):
+        now = [1000]
+        state = self.web.HornoState(self.c, clock=lambda: now[0])
+        self.assertIsNone(state.snapshot()["temperature"]["raw"])
+        for index, raw in enumerate((0, 65535)):
+            state.update_temperature({"valid":False,"raw":raw,"filtered_c":None})
+            state.update_sensorwatts({"time_s":index,"voltage_v":120.0,"current_a":0.0,"power_w":0.0})
+            temperature = state.snapshot()["temperature"]
+            self.assertFalse(temperature["valid"])
+            self.assertEqual(temperature["raw"], raw)
+        now[0] += 3501
+        self.assertIsNone(state.snapshot()["temperature"]["raw"])
+
+    def test_cvd_validity_is_independent_and_expires_with_published_sample(self):
+        now = [1000]
+        state = self.web.HornoState(self.c, clock=lambda: now[0])
+        sw = {"voltage_v":120.0,"current_a":2.0,"power_w":240.0,"time_s":306}
+        reading = {"valid":True,"temperature_c":70.0,"filtered_c":65.0,
+                   "cvd_valid":True,"cvd_temperature_c":69.0,"cvd_filtered_c":64.0}
+        state.update_temperature(reading)
+        state.update_sensorwatts(sw)
+        self.assertTrue(state.snapshot()["temperature"]["cvd_valid"])
+        now[0] += 3501
+        state.update_temperature(reading)
+        state.update_sensorwatts(dict(sw))
+        expired = state.snapshot()["temperature"]
+        self.assertFalse(expired["valid"])
+        self.assertFalse(expired["cvd_valid"])
+        self.assertIsNone(expired["cvd_temperature_c"])
+        self.assertIsNone(expired["cvd_filtered_c"])
+        reading.update(temperature_c=-10.0, cvd_valid=False,
+                       cvd_temperature_c=None, cvd_filtered_c=None)
+        state.update_temperature(reading)
+        sw["time_s"] += 1
+        state.update_sensorwatts(sw)
+        negative = state.snapshot()["temperature"]
+        self.assertTrue(negative["valid"])
+        self.assertEqual(negative["temperature_c"], -10.0)
+        self.assertFalse(negative["cvd_valid"])
+        self.assertIsNone(negative["cvd_temperature_c"])
+
+    def test_published_temperature_keeps_its_sample_time_until_new_measurement(self):
+        for start in (1000, (1 << 30) - 50):
+            with self.subTest(start=start):
+                now = [start]
+                state = self.web.HornoState(self.c, clock=lambda: now[0])
+                sw = {"voltage_v":120.0,"current_a":2.0,"power_w":240.0,"time_s":306}
+                self.assertIsNone(state.snapshot()["temperature"]["age_ms"])
+                state.update_temperature({"valid":True,"temperature_c":70.0,"filtered_c":65.0})
+                now[0] = (start + 100) % (1 << 30)
+                state.update_sensorwatts(sw)
+                self.assertEqual(state.snapshot()["temperature"]["age_ms"], 100)
+                for elapsed in (3500, 3501):
+                    now[0] = (start + elapsed) % (1 << 30)
+                    state.update_temperature({"valid":True,"temperature_c":72.0,"filtered_c":66.0})
+                    state.update_sensorwatts(dict(sw))
+                    snapshot = state.snapshot()
+                    self.assertEqual(snapshot["measurement_id"], 1)
+                    self.assertEqual(snapshot["temperature"]["age_ms"], elapsed)
+                    self.assertEqual(snapshot["temperature"]["valid"], elapsed <= 3500)
+                sw["time_s"] += 1
+                state.update_sensorwatts(sw)
+                temperature = state.snapshot()["temperature"]
+                self.assertTrue(temperature["valid"])
+                self.assertEqual(temperature["age_ms"], 0)
+                self.assertEqual(temperature["temperature_c"], 72.0)
+
+    def test_conditional_status_reports_temperature_expiration(self):
+        import asyncio, json
+        now = [1000]
+        state = self.web.HornoState(self.c, clock=lambda: now[0])
+        server = self.web.HornoWebServer(state)
+        sw = {"voltage_v":120.0,"current_a":2.0,"power_w":240.0,"time_s":306}
+        state.update_temperature({"valid":True,"temperature_c":70.0,"filtered_c":65.0})
+        state.update_sensorwatts(sw)
+        class Reader:
+            def __init__(self, path):
+                self.data = ("GET " + path + " HTTP/1.1\r\nHost: localhost\r\n\r\n").encode()
+            async def read(self, n):
+                data, self.data = self.data[:n], self.data[n:]
+                return data
+        async def check():
+            first = await server._request(Reader('/api/status'))
+            token = json.loads(first[2])["update_token"]
+            now[0] += 3501
+            state.update_temperature({"valid":True,"temperature_c":72.0,"filtered_c":66.0})
+            state.update_sensorwatts(dict(sw))
+            expired = await server._request(Reader('/api/status?since=' + token))
+            self.assertEqual(expired[0], 200)
+            snapshot = json.loads(expired[2])
+            self.assertFalse(snapshot["temperature"]["valid"])
+            self.assertTrue(snapshot["sensorwatts"]["valid"])
+            self.assertEqual(snapshot["measurement_id"], 1)
+            self.assertEqual(snapshot["temperature"]["age_ms"], 3501)
+        asyncio.run(check())
 
     def test_sensorwatts_time_parsing(self):
         import importlib.util
